@@ -14,7 +14,7 @@ public record ResetPasswordRequestDto(
         String resetCode,
 
         @NotBlank(message = "Password အသစ် ထည့်ရန်လိုအပ်ပါသည်။")
-        @Size(min = 6, max = 6, message = "Password မှာ အနည်းဆုံး ၆လုံးရှိရပါမည်။")
+        @Size(min = 6, max = 10, message = "Password မှာ အနည်းဆုံး ၆လုံးရှိရပါမည်။")
         String newPassword
 ) {
 }

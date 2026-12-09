@@ -12,6 +12,8 @@ import com.jdc.expensetracker.security.user.entity.User;
 import com.jdc.expensetracker.security.user.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final PasswordRestTokenRepository passwordRestTokenRepository;
+    private final JavaMailSender mailSender;
 
     @Transactional
     public UserResponseDto register(UserRegistrationRequestDto dto){
@@ -81,11 +84,12 @@ public class UserService {
                 .collect(Collectors.toList());
     }
 
-    public MessageResponseDto forgotPassword(ForgotPasswordRequestDto dto){
-        String normalizedEmail = dto.email().trim().toLowerCase();
+    @Transactional
+    public MessageResponseDto forgotPassword(ForgotPasswordRequestDto dto) {
+        String normalizedEmail = dto.email().trim().toLowerCase(Locale.ROOT);
 
-        userRepository.findByEmailIgnoreCase(normalizedEmail).ifPresent(user ->{
-            String code = String.format("%06d",new java.security.SecureRandom().nextInt(1_000_000));
+        userRepository.findByEmailIgnoreCase(normalizedEmail).ifPresent(user -> {
+            String code = String.format("%06d", new java.security.SecureRandom().nextInt(1_000_000));
 
             PasswordResetToken token = PasswordResetToken.builder()
                     .email(user.getEmail())
@@ -96,29 +100,45 @@ public class UserService {
 
             passwordRestTokenRepository.save(token);
 
-            log.info("Password reset code for{} is: {}",user.getEmail(),code);
+            try {
+                SimpleMailMessage mailMessage = new SimpleMailMessage();
+                mailMessage.setFrom("myokhantkyaw9797@gmail.com");
+                mailMessage.setTo(user.getEmail());
+                mailMessage.setSubject("Personal Expense Tracker - Password Reset Code");
+                mailMessage.setText(
+                        "သင့် Password Reset Code မှာ: " + code + "\n" +
+                                "ဤ Code သည် ၁၅ မိနစ် အတွင်းသာ အသုံးပြုနိုင်ပါမည်။"
+                );
+                mailSender.send(mailMessage);
+                log.info("Password reset code sent to {}", user.getEmail());
+            } catch (Exception ex) {
+                log.error("Failed to send reset email to {}: {}", user.getEmail(), ex.getMessage(), ex);
+                throw new RuntimeException("Email ပို့ရာတွင် အမှားတစ်ခု ဖြစ်ပွားခဲ့ပါသည်။");
+            }
+
+            log.info("Password reset code sent to {}", user.getEmail());
         });
 
         return new MessageResponseDto(
-                "အကောင့်ရှိပါက Password Reset Code ကို Email သို့ ပို့ပေးလိုက်ပါပြီ(၁၅ မီနစ် အတွင်း အသုံးပြုပါ)။"
+                "အကောင့်ရှိပါက Password Reset Code ကို Email သို့ ပို့ပေးလိုက်ပါပြီ (၁၅ မီနစ် အတွင်း အသုံးပြုပါ)။"
         );
     }
 
     @Transactional
-    public MessageResponseDto resetPassword(ResetPasswordRequestDto dto){
-        PasswordResetToken token =passwordRestTokenRepository
+    public MessageResponseDto resetPassword(ResetPasswordRequestDto dto) {
+        PasswordResetToken token = passwordRestTokenRepository
                 .findTopByEmailAndResetCodeAndUsedFalseOrderByExpiresAtDesc(
-                        dto.email().trim().toLowerCase(),
+                        dto.email().trim().toLowerCase(Locale.ROOT),
                         dto.resetCode().trim()
                 )
                 .orElseThrow(() -> new InvalidTokenException("Reset Code မှားယွင်းနေပါသည်။"));
 
-        if(token.isExpirer()){
-            throw new InvalidTokenException("Rest Code သက်တမ်းကုန်သွားပါပြီ။ ပြန်လည်တောင််းဆိုပါ။");
+        if (token.isExpirer()) {
+            throw new InvalidTokenException("Reset Code သက်တမ်းကုန်သွားပါပြီ။ ပြန်လည်တောင်းဆိုပါ။");
         }
 
-        User user =userRepository.findByEmailIgnoreCase(token.getEmail())
-                .orElseThrow(()-> new ResourceNotFoundException("အသုံးပြုသူ အကောင့် မတွေ့ရှိပါ။"));
+        User user = userRepository.findByEmailIgnoreCase(token.getEmail())
+                .orElseThrow(() -> new ResourceNotFoundException("အသုံးပြုသူ အကောင့် မတွေ့ရှိပါ။"));
 
         user.setPassword(passwordEncoder.encode(dto.newPassword()));
         userRepository.save(user);

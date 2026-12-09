@@ -43,7 +43,7 @@ public class UserController {
         return ResponseEntity.ok(userService.forgotPassword(dto));
     }
 
-
+    @PostMapping("/reset-password")
     public ResponseEntity<MessageResponseDto> resetPassword(
             @Valid @RequestBody ResetPasswordRequestDto dto
     ){
