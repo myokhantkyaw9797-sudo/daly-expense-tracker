@@ -1,12 +1,10 @@
 package com.jdc.expensetracker.security.user.entity;
 
+import com.jdc.expensetracker.budget.Budget;
 import com.jdc.expensetracker.category.Category;
 import com.jdc.expensetracker.transaction.Transaction;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -43,6 +41,9 @@ public class User {
     @OneToMany(mappedBy = "user",cascade = CascadeType.ALL)
     private List<Transaction> transactions = new ArrayList<>();
 
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Budget> budgets = new ArrayList<>();
+
     public void addCategory(Category category){
         categories.add(category);
         category.setUser(this);
@@ -51,6 +52,11 @@ public class User {
     public void addTransaction(Transaction transaction){
         transactions.add(transaction);
         transaction.setUser(this);
+    }
+
+    public void addBudget(Budget budget){
+        budgets.add(budget);
+        budget.setUser(this);
     }
 
 }

@@ -1,6 +1,7 @@
 package com.jdc.expensetracker.exception;
 
 import com.jdc.expensetracker.exception.dto.ApiErrorResponse;
+import com.jdc.expensetracker.security.user.dto.MessageResponseDto;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,19 +42,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
-    @ExceptionHandler({BadCredentialsException.class, UsernameNotFoundException.class})
-    public ResponseEntity<ApiErrorResponse> handleBadCredentials(
-            RuntimeException ex,
-            HttpServletRequest request
-    ){
-        ApiErrorResponse body = ApiErrorResponse.of(
-                HttpStatus.UNAUTHORIZED.value(),
-                HttpStatus.UNAUTHORIZED.getReasonPhrase(),
-                "Username/Email သို့မဟုတ် Password မှားယွင်းနေပါသည်။",
-                request.getRequestURI()
-        );
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<MessageResponseDto> handleBadCredentials(BadCredentialsException ex) {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(new MessageResponseDto(ex.getMessage()));
     }
+
 
     @ExceptionHandler(InvalidTokenException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidToken(

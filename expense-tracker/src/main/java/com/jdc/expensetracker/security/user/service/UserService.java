@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -47,10 +48,10 @@ public class UserService {
     @Transactional
     public AuthResponseDto login(UserLoginRequestDto dto){
         User user =userRepository.findByUsernameOrEmail(dto.usernameOrEamil())
-                .orElseThrow(() -> new RuntimeException("အကောင့်မရှိသေးပါ(သို့မဟုတ်)Username/Email မှားယွင်းနေပါသည်။"));
+                .orElseThrow(() -> new BadCredentialsException("Username သို့မဟုတ် Email မှားယွင်းနေပါသည်။"));
 
         if(!passwordEncoder.matches(dto.password(),user.getPassword())){
-            throw new RuntimeException("Password မှားယွင်းနေပါသည်။");
+            throw new BadCredentialsException("Password မှားယွင်းနေပါသည်။");
         }
 
         UserDetails userDetails =new SecurityUser(user);
